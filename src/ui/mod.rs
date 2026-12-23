@@ -6,6 +6,7 @@ pub mod artist;
 pub mod collection;
 pub(crate) mod devices;
 mod dialogs;
+pub(crate) mod floating_art;
 pub(crate) mod friends;
 pub mod home;
 mod keys;
@@ -80,6 +81,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         toasts(app, ctx, theme::PLAYER_BAR_HEIGHT + 16.0);
         return;
     }
+    let window_rect = ui.max_rect();
+    paint_window_background(app, ui, window_rect);
     if titlebar_spans_window(cfg!(target_os = "macos"), fastframe_titlebar::enabled()) {
         fastframe_titlebar::drag(
             ui,
@@ -111,6 +114,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         central(app, ui);
     }
     keep_room_for_panels(app, ctx);
+    floating_art::show(app, ctx, window_rect.intersect(ctx.content_rect()));
     devices::popup(app, ctx);
     dialogs::show(app, ctx);
     update::show(app, ctx);
@@ -118,6 +122,37 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     toasts(app, ctx, theme::PLAYER_BAR_HEIGHT + 16.0);
     caption_buttons(ui, &app.palette, app.locale);
     fastframe_titlebar::resize(ui);
+}
+
+fn paint_window_background(app: &App, ui: &egui::Ui, rect: Rect) {
+    let Some(texture) = &app.window_background else {
+        return;
+    };
+    if rect.is_positive() {
+        let painter = ui.painter();
+        painter.rect_filled(rect, 0.0, app.palette.window);
+        painter.image(
+            texture.id(),
+            rect,
+            background_uv(rect.size(), texture.resolution_vec2()),
+            Color32::WHITE,
+        );
+        painter.rect_filled(rect, 0.0, app.palette.window.gamma_multiply(0.56));
+    }
+}
+
+fn background_uv(window: egui::Vec2, image: egui::Vec2) -> Rect {
+    let scale = (window.x / image.x).max(window.y / image.y);
+    let visible = window / (image * scale);
+    Rect::from_center_size(egui::pos2(0.5, 0.5), visible)
+}
+
+fn background_panel(app: &App, color: Color32) -> Color32 {
+    if app.window_background.is_some() {
+        color.gamma_multiply(0.64)
+    } else {
+        color
+    }
 }
 
 /// The main window's narrowest width with these panels open: their least
@@ -316,9 +351,15 @@ fn page_tint(app: &mut App) -> Option<Color32> {
 
 fn central(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
-    let tint = page_tint(app);
+    let custom_background = app.window_background.is_some();
+    let fill = if custom_background {
+        Color32::TRANSPARENT
+    } else {
+        palette.window
+    };
+    let tint = (!custom_background).then(|| page_tint(app)).flatten();
     egui::CentralPanel::default()
-        .frame(Frame::new().fill(palette.window))
+        .frame(Frame::new().fill(fill))
         .show(ui, |ui| {
             let rect = ui.max_rect();
             let page = app.page().clone();
@@ -338,7 +379,10 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
                 if app.album_pages.get(id).is_some_and(|page| page.prerelease.is_some()));
             // Countdown pages own their hero gradient. The generic artwork wash
             // otherwise leaves an unrelated color band behind the search bar.
-            if !countdown && let Some((top, bottom)) = header_wash(&palette, overview, tint) {
+            if !custom_background
+                && !countdown
+                && let Some((top, bottom)) = header_wash(&palette, overview, tint)
+            {
                 widgets::paint_vertical_gradient(ui, header_rect(rect, scrolled), top, bottom);
             }
             ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
@@ -841,6 +885,21 @@ mod window_chrome_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_background_fills_wide_and_tall_windows_without_stretching() {
+        let image = vec2(1600.0, 800.0);
+        let wide = background_uv(vec2(800.0, 200.0), image);
+        let tall = background_uv(vec2(400.0, 800.0), image);
+        assert_eq!(
+            wide,
+            Rect::from_min_max(egui::pos2(0.0, 0.25), egui::pos2(1.0, 0.75))
+        );
+        assert_eq!(
+            tall,
+            Rect::from_min_max(egui::pos2(0.375, 0.0), egui::pos2(0.625, 1.0))
+        );
+    }
 
     /// A page fades from its cover's colour while art tints the interface,
     /// otherwise from the palette's own wash, and from nothing when the

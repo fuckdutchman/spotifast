@@ -793,6 +793,11 @@ pub enum Command {
         selected:
             std::pin::Pin<Box<dyn std::future::Future<Output = Option<rfd::FileHandle>> + Send>>,
     },
+    ReadWindowBackground {
+        request: u64,
+        path:
+            std::pin::Pin<Box<dyn std::future::Future<Output = Option<std::path::PathBuf>> + Send>>,
+    },
     /// Find the songs in the local files folder, off the UI thread, as the
     /// player does when it starts.
     ScanLocalFiles(std::path::PathBuf),
@@ -1042,6 +1047,10 @@ pub enum Event {
     AudioCacheCleared(Result<crate::storage::AudioCleared, crate::storage::ClearAudioError>),
     /// The folder picked in the local files dialog; `None` when cancelled.
     LocalFilesFolderChosen(Option<std::path::PathBuf>),
+    WindowBackgroundRead {
+        request: u64,
+        result: Option<(std::path::PathBuf, egui::ColorImage)>,
+    },
     /// The songs in `folder`, by the `spotify:local:` URIs they play for.
     LocalFiles {
         folder: std::path::PathBuf,
@@ -1443,6 +1452,7 @@ impl Backend {
             && !matches!(
                 command,
                 Command::Accent { .. }
+                    | Command::ReadWindowBackground { .. }
                     | Command::ClearAudioCache
                     | Command::Shutdown
                     | Command::CheckForUpdates { .. }
@@ -1482,6 +1492,27 @@ impl Backend {
             .pick_folder();
         self.send(Command::ChooseLocalFilesFolder {
             selected: Box::pin(selected),
+        });
+    }
+
+    pub fn choose_window_background(&self, request: u64, title: &str) {
+        let selected = rfd::AsyncFileDialog::new()
+            .set_title(title)
+            .add_filter(
+                "PNG, JPEG, WebP, BMP, GIF",
+                &["png", "jpg", "jpeg", "webp", "bmp", "gif"],
+            )
+            .pick_file();
+        self.send(Command::ReadWindowBackground {
+            request,
+            path: Box::pin(async move { selected.await.map(|file| file.path().to_path_buf()) }),
+        });
+    }
+
+    pub fn load_window_background(&self, request: u64, path: std::path::PathBuf) {
+        self.send(Command::ReadWindowBackground {
+            request,
+            path: Box::pin(std::future::ready(Some(path))),
         });
     }
 
@@ -2451,6 +2482,23 @@ impl Worker {
                     tokio::spawn(async move {
                         let folder = selected.await.map(|folder| folder.path().to_path_buf());
                         let _ = events.send(Event::LocalFilesFolderChosen(folder));
+                        waker.wake();
+                    });
+                }
+                Command::ReadWindowBackground { request, path } => {
+                    let events = self.events.clone();
+                    let waker = self.waker.clone();
+                    tokio::spawn(async move {
+                        let Some(path) = path.await else {
+                            return;
+                        };
+                        let result = tokio::task::spawn_blocking(move || {
+                            crate::images::read_window_background(&path).map(|image| (path, image))
+                        })
+                        .await
+                        .ok()
+                        .flatten();
+                        let _ = events.send(Event::WindowBackgroundRead { request, result });
                         waker.wake();
                     });
                 }

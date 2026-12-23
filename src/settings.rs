@@ -331,6 +331,8 @@ pub struct Settings {
     pub sidebar_visible: bool,
     /// The playing album's art docked large at the sidebar's bottom.
     pub art_expanded: bool,
+    /// Path to a local picture used behind the main window.
+    pub window_background: Option<std::path::PathBuf>,
     /// Use compact single-line rows without cover art in the sidebar.
     pub sidebar_compact: bool,
     /// Show the Library as responsive cover cards instead of rows.
@@ -530,6 +532,7 @@ impl Default for Settings {
             volume: (u16::MAX as u32 * 70 / 100) as u16,
             sidebar_visible: true,
             art_expanded: false,
+            window_background: None,
             sidebar_compact: false,
             sidebar_grid: false,
             sidebar_width: 250.0,
@@ -1942,6 +1945,9 @@ pub struct SessionState {
     pub winamp_pos: Option<[f32; 2]>,
     /// Last outer position of the MilkDrop window.
     pub milkdrop_pos: Option<[f32; 2]>,
+    /// Last size of the floating album cover, in logical pixels at zoom 1.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub floating_art_size: Option<[f32; 2]>,
     /// The window mode fullscreen lyrics left, when the app closed while
     /// showing them. eframe restores the window full screen, so the next
     /// start returns it to this mode instead.

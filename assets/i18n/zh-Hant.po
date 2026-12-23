@@ -4182,3 +4182,27 @@ msgstr ""
 "Spotifast 需要支援 OpenGL 2.0 或更新版本的顯示卡驅動程式，而這台電腦或虛擬機"
 "器沒有提供。請安裝顯示卡驅動程式，或為虛擬機器開啟 GPU 加速。要開啟 {url} 了"
 "解更多嗎？"
+
+#: src/ui/sidebar.rs src/ui/floating_art.rs
+msgid "Floating cover"
+msgstr "浮動封面"
+
+#: src/ui/floating_art.rs
+msgid "Return to sidebar"
+msgstr "返回側邊欄"
+
+#: src/ui/settings.rs
+msgid "Window background"
+msgstr "視窗背景"
+
+#: src/ui/settings.rs
+msgid "Fill the window with an image from this computer."
+msgstr "使用這部電腦上的一張圖片填滿視窗。"
+
+#: src/app.rs src/ui/settings.rs
+msgid "Choose image"
+msgstr "選擇圖片"
+
+#: src/app.rs
+msgid "Could not load background image."
+msgstr "無法載入背景圖片。"

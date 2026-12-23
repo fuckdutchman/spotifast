@@ -4374,3 +4374,27 @@ msgstr ""
 "PC oder diese virtuelle Maschine bietet keinen. Installiere den "
 "Grafiktreiber oder schalte die GPU-Beschleunigung der virtuellen Maschine "
 "ein. {url} öffnen, um mehr zu erfahren?"
+
+#: src/ui/sidebar.rs src/ui/floating_art.rs
+msgid "Floating cover"
+msgstr "Schwebendes Cover"
+
+#: src/ui/floating_art.rs
+msgid "Return to sidebar"
+msgstr "Zurück in die Seitenleiste"
+
+#: src/ui/settings.rs
+msgid "Window background"
+msgstr "Fensterhintergrund"
+
+#: src/ui/settings.rs
+msgid "Fill the window with an image from this computer."
+msgstr "Das Fenster mit einem Bild von diesem Computer füllen."
+
+#: src/app.rs src/ui/settings.rs
+msgid "Choose image"
+msgstr "Bild auswählen"
+
+#: src/app.rs
+msgid "Could not load background image."
+msgstr "Das Hintergrundbild konnte nicht geladen werden."

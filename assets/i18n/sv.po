@@ -4310,3 +4310,27 @@ msgstr ""
 "här datorn eller virtuella maskinen har ingen. Installera grafikdrivrutinen "
 "eller slå på GPU-acceleration för den virtuella maskinen. Öppna {url} för "
 "att läsa mer?"
+
+#: src/ui/sidebar.rs src/ui/floating_art.rs
+msgid "Floating cover"
+msgstr "Flytande omslag"
+
+#: src/ui/floating_art.rs
+msgid "Return to sidebar"
+msgstr "Flytta tillbaka till sidopanelen"
+
+#: src/ui/settings.rs
+msgid "Window background"
+msgstr "Fönsterbakgrund"
+
+#: src/ui/settings.rs
+msgid "Fill the window with an image from this computer."
+msgstr "Fyll fönstret med en bild från den här datorn."
+
+#: src/app.rs src/ui/settings.rs
+msgid "Choose image"
+msgstr "Välj bild"
+
+#: src/app.rs
+msgid "Could not load background image."
+msgstr "Det gick inte att läsa in bakgrundsbilden."

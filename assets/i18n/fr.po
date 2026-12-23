@@ -4385,3 +4385,27 @@ msgstr ""
 "ce PC ou cette machine virtuelle n’en fournit pas. Installez le pilote "
 "graphique ou activez l’accélération GPU de la machine virtuelle. Ouvrir "
 "{url} pour en savoir plus ?"
+
+#: src/ui/sidebar.rs src/ui/floating_art.rs
+msgid "Floating cover"
+msgstr "Pochette flottante"
+
+#: src/ui/floating_art.rs
+msgid "Return to sidebar"
+msgstr "Remettre dans la barre latérale"
+
+#: src/ui/settings.rs
+msgid "Window background"
+msgstr "Arrière-plan de la fenêtre"
+
+#: src/ui/settings.rs
+msgid "Fill the window with an image from this computer."
+msgstr "Remplissez la fenêtre avec une image de cet ordinateur."
+
+#: src/app.rs src/ui/settings.rs
+msgid "Choose image"
+msgstr "Choisir une image"
+
+#: src/app.rs
+msgid "Could not load background image."
+msgstr "Impossible de charger l’image d’arrière-plan."

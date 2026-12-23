@@ -193,6 +193,18 @@ Click the cover at the top of a playlist, album, artist, or podcast page to
 see it enlarged, at the largest size Spotify has. Click anywhere or press
 `Esc` to return to the page.
 
+To move the playing track's large cover inside Spotifast, hover over the
+cover in the sidebar and choose **Floating cover**. Drag the cover to move it
+or drag its lower-right corner to resize it. **Return to sidebar** puts it
+back, and Spotifast remembers the size for next time.
+
+## Window background
+
+In **Settings > Appearance > Window background**, choose an image from your
+computer. Spotifast scales it to fill the main window, cropping around the
+centre to keep the picture's proportions. Choose **Remove** to restore the
+theme's usual background.
+
 ## Links in playlist descriptions
 
 Links in a playlist's description stand out from the rest of it and can be

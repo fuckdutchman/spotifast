@@ -4353,3 +4353,27 @@ msgstr ""
 "questo PC o macchina virtuale non lo fornisce. Installa il driver grafico, "
 "oppure attiva l’accelerazione GPU della macchina virtuale. Aprire {url} per "
 "saperne di più?"
+
+#: src/ui/sidebar.rs src/ui/floating_art.rs
+msgid "Floating cover"
+msgstr "Copertina flottante"
+
+#: src/ui/floating_art.rs
+msgid "Return to sidebar"
+msgstr "Riporta nella barra laterale"
+
+#: src/ui/settings.rs
+msgid "Window background"
+msgstr "Sfondo della finestra"
+
+#: src/ui/settings.rs
+msgid "Fill the window with an image from this computer."
+msgstr "Riempi la finestra con un’immagine di questo computer."
+
+#: src/app.rs src/ui/settings.rs
+msgid "Choose image"
+msgstr "Scegli immagine"
+
+#: src/app.rs
+msgid "Could not load background image."
+msgstr "Impossibile caricare l’immagine di sfondo."

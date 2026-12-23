@@ -1885,6 +1885,10 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.settings.eq_bands_db = bands_db;
             }
             "art" => app.settings.art_expanded = true,
+            "floating-art" => {
+                app.settings.art_expanded = true;
+                app.actions.push(Action::SetFloatingArt(true));
+            }
             "folders" => {
                 use crate::player::RootlistEntry;
                 let uri = |index: usize| format!("spotify:playlist:pl{index}");

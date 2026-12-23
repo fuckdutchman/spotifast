@@ -552,12 +552,16 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         .default_size(app.settings.sidebar_width)
         .size_range(fit.range.clone())
         .show_separator_line(false)
-        .frame(Frame::new().fill(palette.panel).inner_margin(Margin {
-            left: 12,
-            right: 8,
-            top,
-            bottom: if expanded_art { 0 } else { 8 },
-        }));
+        .frame(
+            Frame::new()
+                .fill(super::background_panel(app, palette.panel))
+                .inner_margin(Margin {
+                    left: 12,
+                    right: 8,
+                    top,
+                    bottom: if expanded_art { 0 } else { 8 },
+                }),
+        );
     let response = panel.show(ui, |ui| {
         let art_rect = expanded_art.then(|| expanded_art_rect(ui));
         if let Some(rect) = art_rect.filter(|_| !floating_art) {
@@ -623,10 +627,7 @@ fn paint_grid_art_mask(app: &App, ui: &egui::Ui, rect: Rect) {
 }
 
 fn has_expanded_art(app: &App) -> bool {
-    app.settings.art_expanded
-        && app
-            .now_playing()
-            .is_some_and(|now| now.art_url.is_some() || now.art_small.is_some())
+    app.settings.art_expanded && app.floating_art.is_none() && app.now_playing().is_some()
 }
 
 fn expanded_art_side(ui: &egui::Ui) -> f32 {
@@ -640,9 +641,7 @@ fn paint_expanded_art(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     let Some(now) = app.now_playing() else {
         return;
     };
-    let Some(url) = now.art_url.clone().or_else(|| now.art_small.clone()) else {
-        return;
-    };
+    let url = now.art_url.as_deref().or(now.art_small.as_deref());
     let album_id = now.album_id.clone();
     let show_id = now.show_id.clone();
     let palette = app.palette;
@@ -660,7 +659,7 @@ fn paint_expanded_art(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         &palette,
         app.backend.art(),
         "sidebar-art",
-        Some(&url),
+        url,
         rect,
         8.0,
     );
@@ -669,8 +668,22 @@ fn paint_expanded_art(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         pos2(rect.right() - 16.0, rect.top() + 16.0),
         Vec2::splat(20.0),
     );
-    let over_chevron = ui.rect_contains_pointer(chevron_rect);
-    if art.hovered() || over_chevron {
+    let detach_rect = chevron_rect.translate(vec2(-26.0, 0.0));
+    let over_control =
+        ui.rect_contains_pointer(chevron_rect) || ui.rect_contains_pointer(detach_rect);
+    if art.hovered() || over_control {
+        if super::floating_art::button(
+            ui,
+            &palette,
+            detach_rect,
+            Icon::ExternalLink,
+            "sidebar-art-detach",
+            &gettext(app.locale, "Floating cover"),
+        )
+        .clicked()
+        {
+            app.actions.push(Action::SetFloatingArt(true));
+        }
         let chevron = ui.interact(
             chevron_rect,
             egui::Id::unique("sidebar-art-collapse"),
@@ -690,7 +703,7 @@ fn paint_expanded_art(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
             app.actions.push(Action::SettingsChanged);
         }
     }
-    if art.clicked() && !over_chevron {
+    if art.clicked() && !over_control {
         if let Some(id) = album_id {
             app.actions.push(Action::Open(Page::Album(id)));
         } else if let Some(id) = show_id {

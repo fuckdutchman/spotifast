@@ -1389,6 +1389,8 @@ pub enum Action {
     /// audio. Unlike [`Action::ToggleDevicesPopup`] it never closes it.
     PlayOnAnotherDevice,
     ToggleSidebar,
+    SetFloatingArt(bool),
+    RememberFloatingArtSize([f32; 2]),
     ToggleQueuePanel,
     ToggleLyricsPanel,
     /// Show or hide what friends are listening to, in the right panel.
@@ -1466,6 +1468,8 @@ pub enum Action {
     OpenSkinsFolder,
     /// Pick the folder a playlist's local files play from.
     ChooseLocalFilesFolder,
+    ChooseWindowBackground,
+    RemoveWindowBackground,
     /// Stop playing local files.
     ForgetLocalFilesFolder,
     OpenLocalFilesFolder,

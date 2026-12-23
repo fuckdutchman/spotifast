@@ -4337,3 +4337,27 @@ msgstr ""
 "ihtiyaç duyar ve bu bilgisayar ya da sanal makine bunu sağlamıyor. Grafik "
 "sürücüsünü yükleyin veya sanal makine için GPU hızlandırmayı açın. Daha "
 "fazlasını okumak için {url} açılsın mı?"
+
+#: src/ui/sidebar.rs src/ui/floating_art.rs
+msgid "Floating cover"
+msgstr "Yüzen albüm kapağı"
+
+#: src/ui/floating_art.rs
+msgid "Return to sidebar"
+msgstr "Kenar çubuğuna geri al"
+
+#: src/ui/settings.rs
+msgid "Window background"
+msgstr "Pencere arka planı"
+
+#: src/ui/settings.rs
+msgid "Fill the window with an image from this computer."
+msgstr "Pencereyi bu bilgisayardaki bir görselle doldur."
+
+#: src/app.rs src/ui/settings.rs
+msgid "Choose image"
+msgstr "Görsel seç"
+
+#: src/app.rs
+msgid "Could not load background image."
+msgstr "Arka plan görseli yüklenemedi."

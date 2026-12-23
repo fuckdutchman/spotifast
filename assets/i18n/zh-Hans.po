@@ -4176,3 +4176,27 @@ msgstr ""
 "Spotifast 需要支持 OpenGL 2.0 或更高版本的显卡驱动程序，而这台电脑或虚拟机没"
 "有提供。请安装显卡驱动程序，或为虚拟机开启 GPU 加速。要打开 {url} 了解更多"
 "吗？"
+
+#: src/ui/sidebar.rs src/ui/floating_art.rs
+msgid "Floating cover"
+msgstr "浮动封面"
+
+#: src/ui/floating_art.rs
+msgid "Return to sidebar"
+msgstr "返回侧边栏"
+
+#: src/ui/settings.rs
+msgid "Window background"
+msgstr "窗口背景"
+
+#: src/ui/settings.rs
+msgid "Fill the window with an image from this computer."
+msgstr "使用此电脑上的一张图片填充窗口。"
+
+#: src/app.rs src/ui/settings.rs
+msgid "Choose image"
+msgstr "选择图片"
+
+#: src/app.rs
+msgid "Could not load background image."
+msgstr "无法加载背景图片。"

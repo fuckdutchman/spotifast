@@ -4353,3 +4353,27 @@ msgstr ""
 "Spotifast necesita un controlador gráfico con OpenGL 2.0 o posterior, y este "
 "PC o máquina virtual no lo ofrece. Instala el controlador gráfico o activa "
 "la aceleración por GPU de la máquina virtual. ¿Abrir {url} para saber más?"
+
+#: src/ui/sidebar.rs src/ui/floating_art.rs
+msgid "Floating cover"
+msgstr "Portada flotante"
+
+#: src/ui/floating_art.rs
+msgid "Return to sidebar"
+msgstr "Volver a la barra lateral"
+
+#: src/ui/settings.rs
+msgid "Window background"
+msgstr "Fondo de la ventana"
+
+#: src/ui/settings.rs
+msgid "Fill the window with an image from this computer."
+msgstr "Rellena la ventana con una imagen de este ordenador."
+
+#: src/app.rs src/ui/settings.rs
+msgid "Choose image"
+msgstr "Elegir imagen"
+
+#: src/app.rs
+msgid "Could not load background image."
+msgstr "No se pudo cargar la imagen de fondo."

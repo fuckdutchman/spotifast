@@ -1124,6 +1124,30 @@ fn blurred_image(image: image::DynamicImage, sigma: f32) -> egui::ColorImage {
     )
 }
 
+/// Reads a local window background on a worker thread.
+pub(crate) fn read_window_background(path: &std::path::Path) -> Option<egui::ColorImage> {
+    use image::ImageDecoder as _;
+
+    let mut reader = image::ImageReader::open(path)
+        .ok()?
+        .with_guessed_format()
+        .ok()?;
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(16_384);
+    limits.max_image_height = Some(16_384);
+    limits.max_alloc = Some(256 * 1024 * 1024);
+    reader.limits(limits.clone());
+    let mut decoder = reader.into_decoder().ok()?;
+    limits.reserve(decoder.total_bytes()).ok()?;
+    decoder.set_limits(limits).ok()?;
+    let orientation = decoder
+        .orientation()
+        .unwrap_or(image::metadata::Orientation::NoTransforms);
+    let mut image = image::DynamicImage::from_decoder(decoder).ok()?;
+    image.apply_orientation(orientation);
+    Some(scaled(image, 3840))
+}
+
 /// Decodes artwork, within the same bounds as every other decode here.
 fn decode(bytes: &[u8]) -> Result<image::DynamicImage, String> {
     if bytes.len() > MAX_ART_BYTES {

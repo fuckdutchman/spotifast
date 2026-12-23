@@ -3,6 +3,7 @@
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use egui::Color32;
@@ -811,6 +812,12 @@ pub struct App {
     /// session file, followed in each logic pass while that window is open,
     /// and given to the next one before it is made.
     pub window_geometry: fastframe_shell::window::Geometry,
+    /// While detached, the cover window's starting size in logical pixels.
+    pub(crate) floating_art: Option<[f32; 2]>,
+    floating_art_size: Option<[f32; 2]>,
+    window_background_request: u64,
+    window_background_pixels: Option<Arc<egui::ColorImage>>,
+    pub(crate) window_background: Option<egui::TextureHandle>,
     /// The mode to return the window to when the app closed in
     /// fullscreen lyrics.
     session_lyrics_fullscreen_from: Option<crate::settings::WindowMode>,
@@ -1551,6 +1558,11 @@ impl App {
                 position: session.window_pos,
                 maximized: session.window_maximized,
             },
+            floating_art: None,
+            floating_art_size: session.floating_art_size,
+            window_background_request: 0,
+            window_background_pixels: None,
+            window_background: None,
             session_lyrics_fullscreen_from: session.lyrics_fullscreen_from,
             dialog_rect: None,
             milkdrop_pos: session.milkdrop_pos,
@@ -1690,6 +1702,14 @@ impl App {
         ctx.add_image_loader(std::sync::Arc::new(self.backend.art().scaler()));
         // The covers the last window's egui held are gone with it.
         self.backend.art().forget_textures();
+        self.window_background = None;
+        if self.window_background_request == 0
+            && let Some(path) = self.settings.window_background.clone()
+        {
+            self.window_background_request += 1;
+            self.backend
+                .load_window_background(self.window_background_request, path);
+        }
         ctx.set_theme(self.theme_preference());
         self.applied_dark = None;
         self.forget_skin_textures();
@@ -3044,7 +3064,12 @@ impl App {
             // Offline, as in demo mode, disk-only audio clearing, colours
             // read from cover art and local update checks still come through.
             if self.offline
-                && !matches!(&event, Event::Accent { .. } | Event::AudioCacheCleared(_))
+                && !matches!(
+                    &event,
+                    Event::Accent { .. }
+                        | Event::AudioCacheCleared(_)
+                        | Event::WindowBackgroundRead { .. }
+                )
                 && (self.update_source.is_github()
                     || !matches!(
                         &event,
@@ -3118,6 +3143,24 @@ impl App {
                     self.set_local_files_folder(Some(folder));
                 }
                 Event::LocalFilesFolderChosen(None) => {}
+                Event::WindowBackgroundRead { request, result } => match result {
+                    Some((path, pixels))
+                        if request == self.window_background_request
+                            || (self.window_background_pixels.is_none()
+                                && self.settings.window_background.as_ref() == Some(&path)) =>
+                    {
+                        self.window_background = None;
+                        self.window_background_pixels = Some(Arc::new(pixels));
+                        if self.settings.window_background.as_ref() != Some(&path) {
+                            self.settings.window_background = Some(path);
+                            self.mark_settings_dirty();
+                        }
+                    }
+                    None if request == self.window_background_request => {
+                        self.toast_error(gettext(self.locale, "Could not load background image."));
+                    }
+                    _ => {}
+                },
                 Event::LocalFiles { folder, uris } => {
                     // A scan of a folder since replaced says nothing now.
                     if self.settings.local_files_folder().as_ref() == Some(&folder) {
@@ -14386,6 +14429,21 @@ impl App {
             Action::OpenThemesFolder => {
                 self.backend.send(Command::OpenThemesFolder);
             }
+            Action::SetFloatingArt(open) => {
+                self.floating_art = open.then(|| {
+                    crate::ui::floating_art::usable_size(self.floating_art_size)
+                        .unwrap_or(crate::ui::floating_art::DEFAULT_SIZE)
+                });
+                ctx.request_repaint();
+            }
+            Action::RememberFloatingArtSize(size) => {
+                let size = crate::ui::floating_art::usable_size(Some(size));
+                if self.floating_art.is_some() && size.is_some() && size != self.floating_art_size {
+                    self.floating_art = size;
+                    self.floating_art_size = size;
+                    self.session_dirty = true;
+                }
+            }
             Action::SettingsChanged => {
                 self.settings_dirty = true;
                 ctx.set_theme(self.theme_preference());
@@ -14837,6 +14895,21 @@ impl App {
             }
             Action::OpenSkinsFolder => self.open_folder(self.dirs.skins_dir()),
             Action::ChooseLocalFilesFolder => self.backend.choose_local_files_folder(),
+            Action::ChooseWindowBackground => {
+                self.window_background_request += 1;
+                self.backend.choose_window_background(
+                    self.window_background_request,
+                    &gettext(self.locale, "Choose image"),
+                );
+            }
+            Action::RemoveWindowBackground => {
+                self.window_background_request += 1;
+                self.window_background_pixels = None;
+                self.window_background = None;
+                self.settings.window_background = None;
+                self.mark_settings_dirty();
+                ctx.request_repaint();
+            }
             Action::ForgetLocalFilesFolder => self.set_local_files_folder(None),
             Action::OpenLocalFilesFolder => {
                 if let Some(folder) = self.settings.local_files_folder() {
@@ -15755,6 +15828,15 @@ impl App {
         self.pixels_per_point = ctx.pixels_per_point();
         self.refresh_frame_now();
         self.apply_theme(ctx);
+        if self.window_background.is_none()
+            && let Some(pixels) = &self.window_background_pixels
+        {
+            self.window_background = Some(ctx.load_texture(
+                "window-background",
+                egui::ImageData::Color(Arc::clone(pixels)),
+                egui::TextureOptions::LINEAR,
+            ));
+        }
         let autoscroll_on = crate::autoscroll::enabled(self.settings.middle_click_autoscroll);
         self.autoscroll.begin(ctx, autoscroll_on);
         if self.autoscroll.active() {
@@ -15963,6 +16045,7 @@ impl App {
                 queue_tab: Some(self.queue_tab.encode().to_string()),
                 winamp_pos: self.winamp.geometry.position,
                 milkdrop_pos: self.milkdrop_pos,
+                floating_art_size: self.floating_art_size,
                 lyrics_fullscreen_from: self.lyrics_fullscreen.map(|fullscreen| {
                     crate::settings::WindowMode {
                         fullscreen,
@@ -39051,6 +39134,49 @@ mod tests {
             )),
             "the retiring main window must keep its geometry: {commands:?}"
         );
+    }
+
+    #[test]
+    fn the_floating_cover_remembers_its_size_when_docked_and_reopened() {
+        let mut app = headless_app();
+        let ctx = egui::Context::default();
+        app.settings.art_expanded = true;
+
+        app.apply(Action::SetFloatingArt(true), &ctx);
+        assert_eq!(app.floating_art, Some([360.0, 360.0]));
+        app.apply(Action::RememberFloatingArtSize([480.0, 480.0]), &ctx);
+        assert_eq!(app.floating_art, Some([480.0, 480.0]));
+        app.apply(Action::SetFloatingArt(false), &ctx);
+        assert!(app.floating_art.is_none());
+        assert!(app.settings.art_expanded);
+
+        app.apply(Action::RememberFloatingArtSize([210.0, 210.0]), &ctx);
+        app.apply(Action::SetFloatingArt(true), &ctx);
+        assert_eq!(app.floating_art, Some([480.0, 480.0]));
+    }
+
+    #[test]
+    fn replacing_and_removing_a_background_ignores_stale_images() {
+        let mut app = headless_app();
+        let ctx = egui::Context::default();
+        let background = |request, path: &str| Event::WindowBackgroundRead {
+            request,
+            result: Some((path.into(), egui::ColorImage::filled([2, 1], Color32::BLUE))),
+        };
+        app.window_background_request = 1;
+        app.handle_backend_events(vec![background(1, "wallpaper.png")]);
+        app.window_background_request = 2;
+        app.handle_backend_events(vec![Event::WindowBackgroundRead {
+            request: 2,
+            result: None,
+        }]);
+        assert_eq!(app.settings.window_background, Some("wallpaper.png".into()));
+        assert!(app.window_background_pixels.is_some());
+
+        app.apply(Action::RemoveWindowBackground, &ctx);
+        app.handle_backend_events(vec![background(2, "stale.png")]);
+        assert_eq!(app.settings.window_background, None);
+        assert!(app.window_background_pixels.is_none());
     }
 
     /// Switching from Winamp back to the main window preserves the main

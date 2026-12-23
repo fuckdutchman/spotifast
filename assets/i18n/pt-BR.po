@@ -4339,3 +4339,27 @@ msgstr ""
 "O Spotifast precisa de um driver gráfico com OpenGL 2.0 ou mais recente, e "
 "este PC ou máquina virtual não oferece um. Instale o driver gráfico ou ative "
 "a aceleração por GPU da máquina virtual. Abrir {url} para saber mais?"
+
+#: src/ui/sidebar.rs src/ui/floating_art.rs
+msgid "Floating cover"
+msgstr "Capa flutuante"
+
+#: src/ui/floating_art.rs
+msgid "Return to sidebar"
+msgstr "Voltar para a barra lateral"
+
+#: src/ui/settings.rs
+msgid "Window background"
+msgstr "Plano de fundo da janela"
+
+#: src/ui/settings.rs
+msgid "Fill the window with an image from this computer."
+msgstr "Preencha a janela com uma imagem deste computador."
+
+#: src/app.rs src/ui/settings.rs
+msgid "Choose image"
+msgstr "Escolher imagem"
+
+#: src/app.rs
+msgid "Could not load background image."
+msgstr "Não foi possível carregar a imagem de fundo."

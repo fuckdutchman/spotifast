@@ -1327,6 +1327,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         ),
         pair_row(fastframe_theme::Base::Light),
         pair_row(fastframe_theme::Base::Dark),
+        RowText::new(
+            gettext(locale, "Window background"),
+            gettext(locale, "Fill the window with an image from this computer."),
+        ),
     ];
     for index in [8, 9, 10] {
         appearance_rows[index].available &= visualizers;
@@ -1440,6 +1444,41 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     pair_picker(app, ui, base, &row.title);
                 });
             }
+            let choose_image = gettext(locale, "Choose image");
+            let remove_image = gettext(locale, "Remove");
+            let background_file = app.settings.window_background.clone();
+            let background_controls_width = theme::soft_button_width(ui, &choose_image)
+                + if background_file.is_some() {
+                    6.0 + theme::soft_button_width(ui, &remove_image)
+                } else {
+                    0.0
+                };
+            filtered_row_sized(
+                ui,
+                &palette,
+                &needle,
+                &appearance,
+                &appearance_rows[13],
+                background_controls_width,
+                |ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    if background_file.is_some()
+                        && theme::soft_button(ui, &palette, None, &remove_image, false).clicked()
+                    {
+                        app.actions.push(Action::RemoveWindowBackground);
+                    }
+                    let mut choose = theme::soft_button(ui, &palette, None, &choose_image, false);
+                    if let Some(name) = background_file
+                        .as_deref()
+                        .and_then(std::path::Path::file_name)
+                    {
+                        choose = choose.on_hover_text(name.to_string_lossy());
+                    }
+                    if choose.clicked() {
+                        app.actions.push(Action::ChooseWindowBackground);
+                    }
+                },
+            );
             filtered_row(
                 ui,
                 &palette,
