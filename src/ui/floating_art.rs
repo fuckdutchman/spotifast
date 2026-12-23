@@ -129,22 +129,6 @@ fn paint_cover(app: &App, ui: &Ui, rect: Rect) {
     );
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn floating_cover_stays_inside_the_window_at_its_edges() {
-        let bounds = Rect::from_min_size(pos2(0.0, 40.0), vec2(640.0, 420.0));
-        let rect = fit(bounds, pos2(900.0, -20.0), 240.0, MIN_SIZE);
-        assert_eq!(rect.min, pos2(400.0, 40.0));
-        assert_eq!(rect.size(), Vec2::splat(240.0));
-        let grown = fit(bounds, pos2(400.0, 400.0), 800.0, MIN_SIZE);
-        assert!(bounds.contains_rect(grown));
-        assert_eq!(grown.size(), Vec2::splat(420.0));
-    }
-}
-
 pub(super) fn button(
     ui: &Ui,
     palette: &Palette,
@@ -169,4 +153,20 @@ pub(super) fn button(
         false,
         label,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn floating_cover_stays_inside_the_window_at_its_edges() {
+        let bounds = Rect::from_min_size(pos2(0.0, 40.0), vec2(640.0, 420.0));
+        let rect = fit(bounds, pos2(900.0, -20.0), 240.0, MIN_SIZE);
+        assert_eq!(rect.min, pos2(400.0, 40.0));
+        assert_eq!(rect.size(), Vec2::splat(240.0));
+        let grown = fit(bounds, pos2(400.0, 400.0), 800.0, MIN_SIZE);
+        assert!(bounds.contains_rect(grown));
+        assert_eq!(grown.size(), Vec2::splat(420.0));
+    }
 }
