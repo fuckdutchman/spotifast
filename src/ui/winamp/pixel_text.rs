@@ -13,7 +13,7 @@ use std::ops::Range;
 use std::sync::LazyLock;
 
 use egui::{Color32, ColorImage, TextureHandle, TextureOptions};
-use harfrust::{Direction, ShapeOptions, ShaperData, UnicodeBuffer};
+use harfrust::{Direction, ShapeOptions, ShaperData, ShaperInstance, UnicodeBuffer, Variation};
 use skrifa::MetadataProvider as _;
 use skrifa::instance::{LocationRef, Size};
 use skrifa::outline::{DrawSettings, HintingInstance, OutlinePen, Target};
@@ -37,14 +37,18 @@ pub struct Line {
     pub ink_height: u32,
 }
 
-/// Font fallback order: Arial or a system equivalent, Inter, emoji, then
-/// system script fallbacks. This mirrors Windows font linking.
+/// Inter Bold, emoji, and the installed faces for characters Inter lacks.
 static FACES: LazyLock<Vec<(&'static [u8], u32)>> = LazyLock::new(|| {
-    let mut faces: Vec<(&'static [u8], u32)> = match crate::system_fonts::pledit_face() {
-        Some(face) => vec![(&face.bytes, face.index)],
-        None => vec![(fastframe_fonts::INTER, 0)],
-    };
-    faces.push((include_bytes!("../../../assets/fonts/NotoEmoji.ttf"), 0));
+    let mut faces = vec![
+        (fastframe_fonts::INTER, 0),
+        (
+            include_bytes!("../../../assets/fonts/NotoEmoji.ttf").as_slice(),
+            0,
+        ),
+    ];
+    if let Some(face) = crate::system_fonts::pledit_face() {
+        faces.push((&face.bytes, face.index));
+    }
     for fallback in fastframe_fonts::system::fallbacks() {
         faces.push((fallback.bytes, fallback.index));
     }
@@ -58,11 +62,16 @@ struct Face {
     /// The shaper's parsed GSUB and GPOS tables, so a run is shaped by the
     /// same face that draws it.
     shaper: ShaperData,
+    instance: ShaperInstance,
     /// Font units to skin pixels at `SIZE_PX`.
     scale: f32,
 }
 
 impl Face {
+    fn location(&self) -> LocationRef<'_> {
+        LocationRef::new(self.instance.coords())
+    }
+
     /// The glyphs of a run in the order they are drawn, left to right: a
     /// right-to-left run comes back already in that order, with its letters
     /// joined and its ligatures formed.
@@ -77,6 +86,7 @@ impl Face {
         });
         self.shaper
             .shaper(&self.font)
+            .instance(Some(&self.instance))
             .build()
             .shape(buffer, ShapeOptions::new())
     }
@@ -110,26 +120,32 @@ impl PixelText {
     fn faces(&mut self) -> &[Face] {
         if self.faces.is_empty() {
             let size = Size::new(SIZE_PX as f32);
-            for (bytes, index) in FACES.iter() {
+            for (position, (bytes, index)) in FACES.iter().enumerate() {
                 let Ok(font) = skrifa::FontRef::from_index(bytes, *index) else {
                     continue;
                 };
-                let hinting = HintingInstance::new(
-                    &font.outline_glyphs(),
-                    size,
-                    LocationRef::default(),
-                    Target::Mono,
-                )
-                .ok();
-                let units = font
-                    .metrics(Size::unscaled(), LocationRef::default())
-                    .units_per_em;
+                let instance = if position == 0 {
+                    ShaperInstance::from_variations(
+                        &font,
+                        [Variation {
+                            tag: skrifa::Tag::new(b"wght"),
+                            value: fastframe_fonts::Weight::Bold.value(),
+                        }],
+                    )
+                } else {
+                    ShaperInstance::default()
+                };
+                let location = LocationRef::new(instance.coords());
+                let hinting =
+                    HintingInstance::new(&font.outline_glyphs(), size, location, Target::Mono).ok();
+                let units = font.metrics(Size::unscaled(), location).units_per_em;
                 let shaper = ShaperData::new(&font);
                 let scale = SIZE_PX as f32 / f32::from(units.max(1));
                 self.faces.push(Face {
                     font,
                     hinting,
                     shaper,
+                    instance,
                     scale,
                 });
             }
@@ -250,8 +266,7 @@ impl PixelText {
             return ColorImage::filled([1, 1], Color32::TRANSPARENT);
         };
         let size = Size::new(SIZE_PX as f32);
-        let location = LocationRef::default();
-        let metrics = primary.font.metrics(size, location);
+        let metrics = primary.font.metrics(size, primary.location());
         let ascent = metrics.ascent.ceil();
         let height = (ascent + (-metrics.descent).ceil()).max(1.0) as u32;
 
@@ -347,7 +362,6 @@ fn draw_run(
     paths: &mut Vec<tiny_skia::Path>,
 ) {
     let size = Size::new(SIZE_PX as f32);
-    let location = LocationRef::default();
     for (index, segment) in segments(faces, text, rtl) {
         let face = &faces[index];
         let glyphs = face.shape(&segment, rtl);
@@ -364,7 +378,8 @@ fn draw_run(
                         let _ = outline.draw(DrawSettings::hinted(hinting, false), &mut pen);
                     }
                     None => {
-                        let _ = outline.draw(DrawSettings::unhinted(size, location), &mut pen);
+                        let _ =
+                            outline.draw(DrawSettings::unhinted(size, face.location()), &mut pen);
                     }
                 }
                 if let Some(path) = pen.builder.finish() {
@@ -434,6 +449,9 @@ mod tests {
     #[test]
     fn a_line_is_ink_on_nothing_at_the_skin_size() {
         let mut text = PixelText::default();
+        let primary = &text.faces()[0];
+        let bold = primary.font.axes().location([("wght", 700.0)]);
+        assert_eq!(primary.instance.coords(), bold.coords());
         let image = text.rasterise("Bonobo - Rosewood");
         assert!(
             image.resolution()[1] >= SIZE_PX as usize

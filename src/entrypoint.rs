@@ -509,7 +509,7 @@ pub(crate) fn run() -> eframe::Result<()> {
         settings.device_name = name;
     }
     fastframe_titlebar::init();
-    fastframe_titlebar::set_enabled(settings.custom_titlebar);
+    fastframe_titlebar::set_enabled(settings.uses_custom_titlebar());
     // Colour emoji: the fonts are found off this thread. A demo capture
     // draws every picture in the frame that shows it.
     #[cfg(feature = "demo")]

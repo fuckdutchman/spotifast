@@ -130,6 +130,9 @@ You can rename it in Settings.
 Open **Settings → Appearance → Theme** and choose **Light**, **Dark**, or
 **Follow system**. Follow system matches your desktop's appearance.
 
+The interface uses Inter Bold. On Windows, the title bar and window buttons
+are part of the app interface and follow the selected theme.
+
 With Follow system, **Light mode theme** and **Dark mode theme** below it
 pick the theme for each: for example Catppuccin Latte while your computer is
 light and Catppuccin while it is dark. Spotifast switches between them as

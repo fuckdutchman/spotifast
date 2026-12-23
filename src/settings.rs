@@ -398,7 +398,7 @@ pub struct Settings {
     pub winamp_window: bool,
     /// Windows and X11: keep a taskbar button while the Winamp window is visible.
     pub winamp_show_taskbar: bool,
-    /// Windows and Linux: draw Spotifast's own title bar and window buttons
+    /// Linux: draw Spotifast's own title bar and window buttons
     /// instead of the desktop frame.
     pub custom_titlebar: bool,
     /// Skin file or folder name. `None` selects the built-in skin.
@@ -690,6 +690,11 @@ impl Settings {
             pins.insert(0, LIKED_SONGS_KEY.into());
         }
         pins
+    }
+
+    /// Windows always uses Spotifast's title bar. Linux follows the saved choice.
+    pub fn uses_custom_titlebar(&self) -> bool {
+        cfg!(windows) || (cfg!(target_os = "linux") && self.custom_titlebar)
     }
 
     pub fn load(path: &Path) -> Self {
@@ -1031,6 +1036,19 @@ impl ManualProxy {
 #[cfg(test)]
 mod tests {
     use super::Settings;
+
+    #[test]
+    fn titlebar_uses_platform_policy_for_existing_settings() {
+        let default: Settings = serde_json::from_str("{}").unwrap();
+        let disabled: Settings = serde_json::from_str(r#"{"custom_titlebar":false}"#).unwrap();
+        let enabled: Settings = serde_json::from_str(r#"{"custom_titlebar":true}"#).unwrap();
+        assert_eq!(default.uses_custom_titlebar(), cfg!(windows));
+        assert_eq!(disabled.uses_custom_titlebar(), cfg!(windows));
+        assert_eq!(
+            enabled.uses_custom_titlebar(),
+            cfg!(any(windows, target_os = "linux"))
+        );
+    }
 
     #[test]
     fn new_profiles_follow_the_system_and_saved_choices_are_preserved() {

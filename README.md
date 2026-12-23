@@ -25,8 +25,9 @@ framework behind a family of native desktop apps. It plays music through
 [Spotify Soloist](https://spotifast.rocks/soloist/) or the built-in
 [librespot](https://github.com/librespot-org/librespot) player, and has no browser engine.
 
-The interface includes complete
+The interface uses Inter Bold and includes complete
 [translations for all supported languages](docs/_reference/translating.md#languages-and-coverage).
+On Windows, the main window's title bar and window buttons follow the app theme.
 
 **Playback needs Spotify Premium.** Free accounts can browse and search, but
 cannot play music through Spotifast.

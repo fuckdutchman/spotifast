@@ -1,4 +1,4 @@
-//! The installed face the Winamp playlist draws its text in.
+//! An installed fallback face for the Winamp playlist.
 //!
 //! The fallbacks for scripts Inter does not cover come from
 //! `fastframe_fonts::system`; this looks through the same font directories
@@ -24,9 +24,8 @@ const FONT_SCAN_DEPTH: usize = 4;
 /// can say billions. No real one holds more than a few dozen.
 const MAX_FACES: u32 = 64;
 
-/// The face Winamp's playlists were drawn in, or the nearest this desktop
-/// carries: Arial, then the metric twins that stand in for it on Linux,
-/// then a plain sans. `None` leaves it to the interface font.
+/// An installed face for characters the bundled fonts lack: Arial, then
+/// the metric twins that stand in for it on Linux, then a plain sans.
 pub fn pledit_face() -> Option<&'static PlaylistFace> {
     static FACE: OnceLock<Option<PlaylistFace>> = OnceLock::new();
     FACE.get_or_init(|| {

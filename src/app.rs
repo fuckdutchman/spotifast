@@ -14685,9 +14685,9 @@ impl App {
                 }
             }
             Action::SetCustomTitlebar(custom) => {
-                if self.settings.custom_titlebar != custom {
+                if cfg!(target_os = "linux") && self.settings.custom_titlebar != custom {
                     self.settings.custom_titlebar = custom;
-                    fastframe_titlebar::set_enabled(custom);
+                    fastframe_titlebar::set_enabled(self.settings.uses_custom_titlebar());
                     self.mark_settings_dirty();
                     if !self.settings.winamp_window {
                         // Decorations are fixed at creation. Replace only the
@@ -18251,6 +18251,7 @@ mod tests {
     /// The title bar choice is saved and, because decorations are fixed when
     /// a window is created, replaces only the main window's native window.
     /// The mini player picks it up the next time the main window opens.
+    #[cfg(target_os = "linux")]
     #[test]
     fn choosing_the_custom_title_bar_recreates_only_the_main_window() {
         let mut app = headless_app();
@@ -18258,10 +18259,7 @@ mod tests {
         app.apply(Action::SetCustomTitlebar(true), &ctx);
         assert!(app.settings.custom_titlebar);
         assert!(app.switch_intent, "the main window is replaced");
-        assert_eq!(
-            fastframe_titlebar::enabled(),
-            cfg!(any(windows, target_os = "linux"))
-        );
+        assert!(fastframe_titlebar::enabled());
 
         app.switch_intent = false;
         app.apply(Action::SetCustomTitlebar(true), &ctx);

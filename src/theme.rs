@@ -1,6 +1,6 @@
 //! Shared palette, typography, icons, and base widgets.
 //!
-//! Inter provides real font weights, and Lucide provides a consistent icon set.
+//! Inter Bold provides the interface typeface, and Lucide provides the icons.
 //! All colors use [`Palette`] so light, dark, and album-art-tinted themes stay
 //! consistent.
 
@@ -450,18 +450,25 @@ fn apply_to_style(style: &mut egui::Style, palette: &Palette) {
     style.url_in_tooltip = false;
 }
 
-/// Inter at its four weights with the monochrome emoji face right behind it
-/// (so every emoji wears the same style, ahead of egui's own pair), then the
-/// installed faces for the scripts Inter lacks, drawn the way the desktop
-/// renders text.
+/// Use Inter Bold for all interface text, followed by the monochrome emoji
+/// face and the installed fonts for scripts Inter does not cover.
 fn install_fonts(ctx: &egui::Context) {
     let emoji = egui::FontData::from_static(include_bytes!("../assets/fonts/NotoEmoji.ttf"));
-    // fastframe after eef4014 draws the platform's face by default;
-    // Spotifast keeps Inter.
+    let bold = fastframe_fonts::Weight::Bold;
     let mut fonts = fastframe_fonts::FontSetup::default()
         .primary(fastframe_fonts::Primary::Inter)
+        .weights(&[bold])
         .companion("noto_emoji", std::sync::Arc::new(emoji))
         .definitions();
+    // Shared widgets still request the standard weight and monospace families.
+    let bold_family = fonts.families[&bold.family()].clone();
+    for family in fastframe_fonts::Weight::ALL
+        .map(fastframe_fonts::Weight::family)
+        .into_iter()
+        .chain([egui::FontFamily::Monospace])
+    {
+        fonts.families.insert(family, bold_family.clone());
+    }
     text_rendering().apply_to(&mut fonts);
     ctx.set_fonts(fonts);
 }
@@ -1581,23 +1588,26 @@ pub(crate) mod tests {
         output.textures_delta.clear();
     }
 
-    /// The monochrome emoji face comes right after Inter at every weight
-    /// and in the monospace family, ahead of egui's own emoji pair.
     #[test]
-    fn the_emoji_face_follows_inter_everywhere() {
+    fn inter_bold_and_emoji_lead_every_text_family() {
         let ctx = egui::Context::default();
         install(&ctx);
         ctx.run_ui(egui::RawInput::default(), |_| {})
             .textures_delta
             .clear();
         let fonts = ctx.fonts(|fonts| fonts.definitions().clone());
+        let bold = fastframe_fonts::Weight::Bold;
+        let expected = [bold.name(), "noto_emoji"];
         for weight in fastframe_fonts::Weight::ALL {
             let family = &fonts.families[&weight.family()];
-            assert_eq!(family[..2], [weight.name(), "noto_emoji"], "{weight:?}");
+            assert_eq!(family[..2], expected, "{weight:?}");
         }
-        assert_eq!(
-            fonts.families[&egui::FontFamily::Monospace][1],
-            "noto_emoji"
+        assert_eq!(fonts.families[&egui::FontFamily::Monospace][..2], expected);
+        let coords = fonts.font_data[bold.name()].tweak.coords.as_ref();
+        assert!(
+            coords
+                .iter()
+                .any(|(tag, value)| { tag.to_be_bytes() == *b"wght" && *value == 700.0 })
         );
     }
 
