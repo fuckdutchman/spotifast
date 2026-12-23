@@ -385,7 +385,9 @@ fn section(
         })
         .show(ui, |ui| {
             ui.set_width(ui.available_width().min(760.0));
-            add_contents(ui);
+            // Fastframe caches control sizes by scope and row title. Different
+            // sections can have rows with the same title, such as Frame rate.
+            ui.push_id(("settings-section", title), add_contents);
         });
     ui.add_space(8.0);
 }
@@ -2924,6 +2926,32 @@ fn eq_curve(ui: &mut egui::Ui, palette: &Palette, settings: &crate::eq::EqSettin
 #[cfg(test)]
 mod tests {
     use super::{RELEASE_NOTES_URL, RowText, row_matches, section_matches};
+
+    #[test]
+    fn settings_sections_measure_rows_with_the_same_title_independently() {
+        let ctx = egui::Context::default();
+        let palette = crate::theme::Palette::dark();
+        crate::theme::install(&ctx);
+        crate::theme::apply(&ctx, &palette);
+        let draw = || {
+            let mut output = ctx.run_ui(Default::default(), |ui| {
+                for (title, height) in [("Appearance", 28.0), ("MilkDrop", 52.0)] {
+                    super::section(ui, &palette, title, |ui| {
+                        super::widgets::setting_row(ui, &palette, "Frame rate", "", |ui| {
+                            ui.add_sized([100.0, height], egui::Button::new("Rate"));
+                        });
+                    });
+                }
+            });
+            output.textures_delta.clear();
+            output.platform_output.request_discard_reasons
+        };
+
+        // The first frames measure the controls. Later frames reuse those sizes.
+        draw();
+        draw();
+        assert!(draw().is_empty(), "the settings rows should settle");
+    }
 
     /// macOS has a menu bar where Linux and Windows have a tray, and the
     /// start-up choices say so (#1006).
